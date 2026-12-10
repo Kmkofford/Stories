@@ -1,0 +1,26 @@
+.book-card{
+    background-color: #ead8ad;
+    color:#38291c;
+    padding: 20px;
+    margin: 20px 0;
+    border: 2px solid #9c7744; 
+}
+.book-card h3{
+    font-family: Impact, Haettenschweiler, sans-serif;
+}
+body{
+    background-color: #b89a6a;
+    color: #38291c
+}
+.book-card img{
+    display:block;
+    width: 220px;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+}
+.page-intro{
+    max-width: 700px;
+    margin: 0 auto;
+    text-align: center;
+}

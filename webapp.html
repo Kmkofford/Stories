@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#3d2a1c">
+  <title>The Story Seeker's Map</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #38291c;
+      --muted-ink: #72583c;
+      --paper: #ead8ad;
+      --paper-light: #f4e7c6;
+      --brown: #65442b;
+      --deep-brown: #3d2a1c;
+      --rust: #994b2b;
+      --gold: #bf8c3c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background-color: #493522;
+      background-image: radial-gradient(ellipse at 50% 45%, #795536 0%, #493522 72%, #322318 100%);
+      font-family: Georgia, "Times New Roman", serif;
+      padding: 38px 18px;
+    }
+
+    button, textarea { font: inherit; }
+
+    .map {
+      position: relative;
+      isolation: isolate;
+      width: min(850px, 100%);
+      margin: 0 auto;
+      padding: clamp(28px, 6vw, 64px);
+      border: 1px solid #9c7744;
+      outline: 5px double #8c6539;
+      outline-offset: -12px;
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(ellipse at 12% 14%, #fff4d2 0%, transparent 42%),
+        radial-gradient(ellipse at 88% 86%, #c6a36b 0%, transparent 48%),
+        repeating-linear-gradient(8deg, transparent 0 5px, rgb(101 68 43 / 3%) 6px 7px);
+      box-shadow: 0 20px 55px rgb(0 0 0 / 42%), inset 0 0 45px rgb(102 66 34 / 17%);
+    }
+
+    .map::before, .map::after {
+      position: absolute;
+      z-index: -1;
+      width: 110px;
+      height: 110px;
+      border: 1px solid rgb(101 68 43 / 20%);
+      border-radius: 50%;
+      content: "";
+    }
+    .map::before { top: 26px; right: 28px; box-shadow: 0 0 0 9px rgb(101 68 43 / 7%), 0 0 0 19px rgb(101 68 43 / 5%); }
+    .map::after { bottom: 25px; left: 25px; width: 66px; height: 66px; box-shadow: 0 0 0 8px rgb(101 68 43 / 6%); }
+
+    header { text-align: center; }
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--rust);
+      font-size: .78rem;
+      font-weight: bold;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(2.15rem, 7vw, 4rem);
+      font-weight: normal;
+      line-height: 1.05;
+      text-shadow: 1px 2px 0 rgb(255 246 220 / 75%);
+    }
+    .subtitle { max-width: 480px; margin: 16px auto 0; color: var(--muted-ink); font-size: 1.08rem; line-height: 1.6; }
+    .compass { margin: 24px auto 18px; color: var(--rust); font-size: 1.5rem; }
+
+    .mode-switch { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 0 auto 18px; }
+    .mode-button { padding: 10px 15px; border: 1px solid #8c6539; color: var(--deep-brown); background: rgb(255 246 221 / 60%); cursor: pointer; }
+    .mode-button[aria-pressed="true"] { border-color: var(--deep-brown); color: #fff1cf; background: #65442b; box-shadow: inset 0 0 0 2px #ead8ad; }
+
+    .generate {
+      display: block;
+      margin: 0 auto;
+      padding: 14px 24px;
+      border: 2px solid #4b321f;
+      border-radius: 3px;
+      color: #fff1cf;
+      background: linear-gradient(#765230, #4e3522);
+      box-shadow: 0 4px 0 #342316, inset 0 1px rgb(255 255 255 / 18%);
+      cursor: pointer;
+      font-weight: bold;
+      letter-spacing: .04em;
+      transition: transform .15s, filter .15s;
+    }
+    .generate:hover { filter: brightness(1.12); transform: translateY(-2px); }
+    .generate:active { transform: translateY(2px); box-shadow: 0 1px 0 #342316; }
+    button:focus-visible, textarea:focus-visible { outline: 3px solid #a54728; outline-offset: 3px; }
+
+    .results { margin-top: 38px; }
+    .section-title { margin: 0 0 16px; text-align: center; font-size: 1.45rem; font-weight: normal; }
+    .prompt-list { display: grid; gap: 12px; }
+    .prompt-card {
+      display: grid;
+      grid-template-columns: 40px 1fr 24px;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 16px;
+      border: 1px solid #a98856;
+      color: var(--ink);
+      background: rgb(255 246 221 / 54%);
+      text-align: left;
+      line-height: 1.55;
+      cursor: pointer;
+      transition: background .15s, transform .15s;
+    }
+    .prompt-card:hover { background: rgb(255 248 229 / 88%); transform: translateX(3px); }
+    .prompt-card[aria-pressed="true"] { border: 2px solid var(--rust); background: #f8e8bd; }
+    .number { color: var(--rust); font-size: 1.3rem; text-align: center; }
+    .choose { color: var(--rust); font-size: 1.25rem; }
+
+    .writing { margin-top: 30px; padding-top: 24px; border-top: 1px dashed #9c7744; }
+    .writing h2 { margin: 0 0 9px; font-size: 1.55rem; font-weight: normal; }
+    .chosen-prompt { margin: 0 0 20px; color: var(--muted-ink); font-style: italic; line-height: 1.55; }
+    .game-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; padding: 13px 16px; border: 1px solid #a98856; background: rgb(255 246 221 / 62%); }
+    .turn-label { margin: 0; color: var(--rust); font-size: 1.2rem; font-weight: bold; }
+    .turn-hint { margin: 4px 0 0; color: var(--muted-ink); font-size: .9rem; }
+    .timer { color: var(--deep-brown); font-size: 1.8rem; font-variant-numeric: tabular-nums; font-weight: bold; white-space: nowrap; }
+    .turn-clock { margin: 0 0 8px; color: var(--muted-ink); font-size: .92rem; text-align: right; }
+    .mystery-card { margin: 18px 0; padding: 18px; border: 2px dashed #9b642a; background: linear-gradient(135deg, #f8e8bd, #e4c27e); box-shadow: inset 0 0 18px rgb(101 68 43 / 12%); text-align: center; }
+    .mystery-card .eyebrow { margin-bottom: 8px; }
+    .mystery-value { margin: 0; color: #713d20; font-size: clamp(1.5rem, 5vw, 2.2rem); font-weight: bold; }
+    .mystery-instruction { margin: 8px 0 0; color: var(--muted-ink); }
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 230px;
+      resize: vertical;
+      padding: 15px;
+      border: 1px solid #a98856;
+      border-radius: 2px;
+      color: var(--ink);
+      background: repeating-linear-gradient(to bottom, #f7ebcf 0, #f7ebcf 31px, #cdbb97 32px);
+      line-height: 32px;
+    }
+    textarea::placeholder { color: #806a4b; }
+    textarea:disabled { opacity: .75; cursor: not-allowed; }
+    .game-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+    .game-actions .generate { margin: 0; }
+    .hint { margin: 10px 0 0; color: var(--muted-ink); font-size: .9rem; }
+    .archive { margin-top: 36px; padding-top: 24px; border-top: 1px dashed #9c7744; }
+    .archive h2 { margin: 0 0 16px; text-align: center; font-size: 1.55rem; font-weight: normal; }
+    .saved-list { display: grid; gap: 12px; }
+    .saved-card { padding: 16px; border: 1px solid #a98856; background: rgb(255 246 221 / 54%); }
+    .saved-card h3 { margin: 0 0 5px; font-size: 1.2rem; font-weight: normal; }
+    .saved-date, .saved-preview { margin: 4px 0 10px; color: var(--muted-ink); font-size: .9rem; line-height: 1.5; }
+    .saved-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .small-button { padding: 7px 11px; border: 1px solid #80603c; color: var(--deep-brown); background: #f4e7c6; cursor: pointer; }
+    .small-button:hover, .mode-button:hover { background-color: #fff3d6; }
+    .mode-button[aria-pressed="true"]:hover { background-color: #65442b; }
+    .live-status { min-height: 1.3em; margin: 14px 0 0; color: var(--muted-ink); text-align: center; }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 520px) {
+      body { padding: 22px 14px; }
+      .map { padding: 42px 24px; outline-offset: -8px; }
+      .map::before { width: 68px; height: 68px; top: 17px; right: 17px; }
+      .prompt-card { grid-template-columns: 28px 1fr 18px; gap: 8px; padding: 13px 10px; }
+      .game-bar { align-items: flex-start; }
+      .timer { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="map">
+    <header>
+      <p class="eyebrow">A field guide for wandering minds</p>
+      <h1>The Story Seeker’s Map</h1>
+      <p class="subtitle">Every good adventure begins with someone who wants something—and something standing in the way.</p>
+      <div class="compass" aria-hidden="true">✥</div>
+      <div class="mode-switch" role="group" aria-label="Choose a writing mode">
+        <button class="mode-button" id="individual-mode" type="button" aria-pressed="true">Write on my own</button>
+        <button class="mode-button" id="relay-mode" type="button" aria-pressed="false">Two-player story relay</button>
+      </div>
+      <button class="generate" id="generate" type="button">Unroll Three Story Clues</button>
+    </header>
+
+    <section class="results" id="results" aria-live="polite" hidden>
+      <h2 class="section-title">Choose a trail to follow</h2>
+      <div class="prompt-list" id="prompt-list"></div>
+    </section>
+
+    <section class="writing" id="writing" aria-labelledby="writing-title" hidden>
+      <h2 id="writing-title">Your journal is open</h2>
+      <p class="chosen-prompt" id="chosen-prompt"></p>
+      <div class="game-bar" id="game-bar" hidden>
+        <div>
+          <p class="turn-label" id="turn-label" aria-live="polite">Ready to begin</p>
+          <p class="turn-hint" id="turn-hint">Take turns adding to one story. You get 15 seconds each.</p>
+        </div>
+        <div class="timer" id="game-timer" aria-label="Game time remaining">5:00</div>
+      </div>
+      <p class="turn-clock" id="turn-clock" hidden>Turn time: 15 seconds</p>
+      <div class="mystery-card" id="mystery-card" aria-live="polite" hidden>
+        <p class="eyebrow" id="mystery-kind">Midpoint mystery</p>
+        <p class="mystery-value" id="mystery-value"></p>
+        <p class="mystery-instruction">Work this into your shared story before time runs out.</p>
+      </div>
+      <label class="eyebrow" id="draft-label" for="draft">Your story</label>
+      <textarea id="draft" placeholder="The map was warm to the touch when..." spellcheck="true" disabled></textarea>
+      <div class="game-actions">
+        <button class="generate" id="start-game" type="button">Start the 5-Minute Story</button>
+        <button class="generate" id="play-again" type="button" hidden>Play Again with This Clue</button>
+        <button class="generate" id="save-story" type="button" hidden>Save Story</button>
+        <button class="generate" id="copy-story" type="button" hidden>Copy Story</button>
+      </div>
+      <p class="hint" id="game-hint"></p>
+    </section>
+
+    <section class="archive" aria-labelledby="archive-title">
+      <h2 id="archive-title">Saved Stories</h2>
+      <div class="saved-list" id="saved-list"></div>
+      <p class="hint" id="empty-archive">Finished and saved stories will appear here in this browser.</p>
+    </section>
+    <p class="live-status" id="live-status" role="status" aria-live="polite"></p>
+  </main>
+
+  <script>
+    const prompts = [
+      { character: "A runaway apprentice cartographer", conflict: "discovers that the only map to their missing mentor changes every time it is unfolded." },
+      { character: "A retired monster hunter with a shaky hand", conflict: "must protect the creature they once swore to destroy when a bigger danger arrives." },
+      { character: "A prince who has never left the palace", conflict: "gets stranded beyond the kingdom’s border with a bounty on their head." },
+      { character: "A shipwrecked lighthouse keeper", conflict: "spots a rescue ship offshore, but its crew insists they have come from thirty years in the future." },
+      { character: "A treasure diver who cannot swim", conflict: "finds a sunken city that rises above the waves for only one hour each night." },
+      { character: "A quick-fingered market storyteller", conflict: "is blamed for stealing an ancient relic that they have never seen—until it appears in their pocket." },
+      { character: "A young guardian of a forest shrine", conflict: "must decide whether to break an old promise to save the village that made it." },
+      { character: "A stowaway on a sky pirate’s airship", conflict: "learns the crew plans to rob the one person who knows how to get them home." },
+      { character: "A clockmaker who can hear people’s memories", conflict: "hears a warning from a stranger’s broken watch, but fixing it may erase the memory." },
+      { character: "A courier carrying a sealed royal letter", conflict: "is chased across the wilderness by two rival armies, neither of which will explain why." },
+      { character: "A village baker with a talent for strange recipes", conflict: "accidentally makes a pie that reveals the eater’s deepest secret at the worst possible feast." },
+      { character: "An explorer who inherited a blank journal", conflict: "watches a new page appear each morning, describing a peril that finds them by sunset." },
+      { character: "George Porcupine", conflict: "must retrieve his stolen boots that were stolen by a mischevious cowboy" }
+    ];
+
+    const storageKey = "story-seekers-saved-stories";
+    const generateButton = document.getElementById("generate");
+    const results = document.getElementById("results");
+    const promptList = document.getElementById("prompt-list");
+    const writing = document.getElementById("writing");
+    const chosenPrompt = document.getElementById("chosen-prompt");
+    const writingTitle = document.getElementById("writing-title");
+    const draftLabel = document.getElementById("draft-label");
+    const draft = document.getElementById("draft");
+    const gameBar = document.getElementById("game-bar");
+    const turnLabel = document.getElementById("turn-label");
+    const turnHint = document.getElementById("turn-hint");
+    const gameTimer = document.getElementById("game-timer");
+    const turnClock = document.getElementById("turn-clock");
+    const mysteryCard = document.getElementById("mystery-card");
+    const mysteryKind = document.getElementById("mystery-kind");
+    const mysteryValue = document.getElementById("mystery-value");
+    const startGameButton = document.getElementById("start-game");
+    const playAgainButton = document.getElementById("play-again");
+    const saveStoryButton = document.getElementById("save-story");
+    const copyStoryButton = document.getElementById("copy-story");
+    const gameHint = document.getElementById("game-hint");
+    const savedList = document.getElementById("saved-list");
+    const emptyArchive = document.getElementById("empty-archive");
+    const liveStatus = document.getElementById("live-status");
+    const individualModeButton = document.getElementById("individual-mode");
+    const relayModeButton = document.getElementById("relay-mode");
+    const totalGameTime = 5 * 60 * 1000;
+    const turnLength = 15 * 1000;
+    const finalCountdownSeconds = 5;
+    const mysteryItems = [
+      { kind: "Mystery word", value: "lantern" },
+      { kind: "Mystery word", value: "echo" },
+      { kind: "Mystery word", value: "silver key" },
+      { kind: "Mystery word", value: "feather" },
+      { kind: "Mystery word", value: "storm" },
+      { kind: "Mystery word", value: "moonstone" },
+      { kind: "Mystery character", value: "a talking raven" },
+      { kind: "Mystery character", value: "a suspicious cartographer" },
+      { kind: "Mystery character", value: "the queen’s lost twin" },
+      { kind: "Mystery character", value: "a ghost who loves riddles" },
+      { kind: "Mystery character", value: "a retired sea captain" },
+      { kind: "Mystery character", value: "a dragon in disguise" }
+    ];
+    let gameInterval;
+    let gameStartedAt;
+    let activePlayer = 1;
+    let currentMode = "individual";
+    let currentPrompt = null;
+    let audioContext;
+    let mysteryRevealed = false;
+    let currentMystery = null;
+    let lastCountdownSecond = 0;
+
+    function readSavedStories() {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveToArchive(storyText, mode) {
+      const story = {
+        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        prompt: currentPrompt ? [currentPrompt.character, currentPrompt.conflict].filter(Boolean).join(" ") : "Untitled story",
+        text: storyText.trim(),
+        mode,
+        savedAt: new Date().toISOString()
+      };
+
+      if (!story.text) {
+        liveStatus.textContent = "There is no story text to save yet.";
+        return false;
+      }
+
+      try {
+        const stories = readSavedStories();
+        stories.unshift(story);
+        localStorage.setItem(storageKey, JSON.stringify(stories));
+        renderSavedStories();
+        liveStatus.textContent = "Story saved in this browser.";
+        return true;
+      } catch {
+        liveStatus.textContent = "This browser could not save the story. Try copying it instead.";
+        return false;
+      }
+    }
+
+    function renderSavedStories() {
+      const stories = readSavedStories();
+      savedList.replaceChildren();
+      emptyArchive.hidden = stories.length > 0;
+
+      stories.forEach((story) => {
+        const card = document.createElement("article");
+        card.className = "saved-card";
+        const title = document.createElement("h3");
+        title.textContent = story.prompt || "Saved story";
+        const date = document.createElement("p");
+        date.className = "saved-date";
+        date.textContent = `${story.mode === "relay" ? "Two-player story" : "Individual story"} · ${new Date(story.savedAt).toLocaleString()}`;
+        const preview = document.createElement("p");
+        preview.className = "saved-preview";
+        preview.textContent = story.text.length > 180 ? `${story.text.slice(0, 180)}…` : story.text;
+        const actions = document.createElement("div");
+        actions.className = "saved-actions";
+
+        const continueButton = document.createElement("button");
+        continueButton.type = "button";
+        continueButton.className = "small-button";
+        continueButton.textContent = "Continue Story";
+        continueButton.addEventListener("click", () => continueStory(story));
+
+        const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.className = "small-button";
+        copyButton.textContent = "Copy";
+        copyButton.addEventListener("click", () => copyText(story.text));
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "small-button";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () => deleteStory(story.id));
+
+        actions.append(continueButton, copyButton, deleteButton);
+        card.append(title, date, preview, actions);
+        savedList.append(card);
+      });
+    }
+
+    function deleteStory(id) {
+      try {
+        const stories = readSavedStories().filter((story) => story.id !== id);
+        localStorage.setItem(storageKey, JSON.stringify(stories));
+        renderSavedStories();
+        liveStatus.textContent = "Saved story deleted.";
+      } catch {
+        liveStatus.textContent = "Could not update saved stories in this browser.";
+      }
+    }
+
+    function setMode(mode) {
+      if (gameInterval) return;
+      currentMode = mode;
+      individualModeButton.setAttribute("aria-pressed", String(mode === "individual"));
+      relayModeButton.setAttribute("aria-pressed", String(mode === "relay"));
+      if (currentPrompt) showWritingPanel();
+    }
+
+    function drawThreePrompts() {
+      const shuffled = [...prompts].sort(() => Math.random() - 0.5);
+      window.clearInterval(gameInterval);
+      currentPrompt = null;
+      writing.hidden = true;
+      promptList.replaceChildren();
+
+      shuffled.slice(0, 3).forEach((prompt, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "prompt-card";
+        button.setAttribute("aria-pressed", "false");
+        const number = document.createElement("span");
+        number.className = "number";
+        number.setAttribute("aria-hidden", "true");
+        number.textContent = String(index + 1).padStart(2, "0");
+        const text = document.createElement("span");
+        text.textContent = `${prompt.character} ${prompt.conflict}`;
+        const marker = document.createElement("span");
+        marker.className = "choose";
+        marker.setAttribute("aria-hidden", "true");
+        marker.textContent = "›";
+        button.append(number, text, marker);
+        button.addEventListener("click", () => selectPrompt(button, prompt));
+        promptList.append(button);
+      });
+
+      results.hidden = false;
+      results.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function selectPrompt(button, prompt) {
+      promptList.querySelectorAll(".prompt-card").forEach((card) => card.setAttribute("aria-pressed", "false"));
+      button.setAttribute("aria-pressed", "true");
+      currentPrompt = prompt;
+      draft.value = "";
+      showWritingPanel();
+      writing.hidden = false;
+      writing.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function showWritingPanel() {
+      chosenPrompt.textContent = `${currentPrompt.character} ${currentPrompt.conflict}`;
+      const isRelay = currentMode === "relay";
+      writingTitle.textContent = isRelay ? "Your shared adventure" : "Your journal is open";
+      draftLabel.textContent = isRelay ? "Add to the shared story" : "Write your story";
+      gameBar.hidden = !isRelay;
+      turnClock.hidden = !isRelay;
+      mysteryCard.hidden = true;
+      draft.disabled = isRelay;
+      startGameButton.hidden = !isRelay;
+      playAgainButton.hidden = true;
+      saveStoryButton.hidden = isRelay;
+      copyStoryButton.hidden = false;
+      if (isRelay) {
+        turnLabel.textContent = "Ready to begin";
+        turnHint.textContent = "Take turns adding to one story. You get 15 seconds each.";
+        gameTimer.textContent = "5:00";
+        turnClock.textContent = "Turn time: 15 seconds";
+        gameHint.textContent = "The finished story will be saved here in this browser when time runs out.";
+      } else {
+        gameHint.textContent = "Save your story to keep it in this browser, or copy it to move it into Docs.";
+      }
+    }
+
+    function formatTime(milliseconds) {
+      const seconds = Math.ceil(milliseconds / 1000);
+      return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    }
+
+    function lockForGame(locked) {
+      generateButton.disabled = locked;
+      individualModeButton.disabled = locked;
+      relayModeButton.disabled = locked;
+      promptList.querySelectorAll(".prompt-card").forEach((card) => { card.disabled = locked; });
+    }
+
+    function prepareTurnSound() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      try {
+        if (!audioContext) audioContext = new AudioContextClass();
+        if (audioContext.state === "suspended") audioContext.resume();
+      } catch {
+        audioContext = null;
+      }
+    }
+
+    function playTurnSound() {
+      if (!audioContext || audioContext.state !== "running") return;
+      const now = audioContext.currentTime;
+      [659.25, 880].forEach((frequency, index) => {
+        const start = now + index * 0.13;
+        const oscillator = audioContext.createOscillator();
+        const volume = audioContext.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(frequency, start);
+        volume.gain.setValueAtTime(0.0001, start);
+        volume.gain.exponentialRampToValueAtTime(0.12, start + 0.025);
+        volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+        oscillator.connect(volume);
+        volume.connect(audioContext.destination);
+        oscillator.start(start);
+        oscillator.stop(start + 0.23);
+      });
+    }
+
+    function playFinalCountdownSound(second) {
+      if (!audioContext || audioContext.state !== "running") return;
+      const start = audioContext.currentTime;
+      const oscillator = audioContext.createOscillator();
+      const volume = audioContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(520 + second * 90, start);
+      volume.gain.setValueAtTime(0.0001, start);
+      volume.gain.exponentialRampToValueAtTime(0.09, start + 0.015);
+      volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+      oscillator.connect(volume);
+      volume.connect(audioContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.17);
+    }
+
+    function playMysterySound() {
+      if (!audioContext || audioContext.state !== "running") return;
+      const now = audioContext.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
+        const start = now + index * 0.1;
+        const oscillator = audioContext.createOscillator();
+        const volume = audioContext.createGain();
+        oscillator.type = "triangle";
+        oscillator.frequency.setValueAtTime(frequency, start);
+        volume.gain.setValueAtTime(0.0001, start);
+        volume.gain.exponentialRampToValueAtTime(0.1, start + 0.025);
+        volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
+        oscillator.connect(volume);
+        volume.connect(audioContext.destination);
+        oscillator.start(start);
+        oscillator.stop(start + 0.3);
+      });
+    }
+
+    function startGame() {
+      window.clearInterval(gameInterval);
+      prepareTurnSound();
+      draft.value = "";
+      draft.disabled = false;
+      activePlayer = 1;
+      gameStartedAt = Date.now();
+      currentMystery = mysteryItems[Math.floor(Math.random() * mysteryItems.length)];
+      mysteryRevealed = false;
+      mysteryCard.hidden = true;
+      lastCountdownSecond = 0;
+      startGameButton.hidden = true;
+      playAgainButton.hidden = true;
+      saveStoryButton.hidden = true;
+      lockForGame(true);
+      gameHint.textContent = "The story is shared: leave each other’s writing in place and continue from the end.";
+      updateGame();
+      draft.focus({ preventScroll: true });
+      gameInterval = window.setInterval(updateGame, 100);
+    }
+
+    function updateGame() {
+      const elapsed = Date.now() - gameStartedAt;
+      const remaining = Math.max(0, totalGameTime - elapsed);
+      if (remaining === 0) {
+        window.clearInterval(gameInterval);
+        gameInterval = null;
+        draft.disabled = true;
+        turnLabel.textContent = "The story is complete!";
+        turnHint.textContent = "Read your adventure together.";
+        gameTimer.textContent = "0:00";
+        turnClock.textContent = "Both explorers made it to the end.";
+        gameHint.textContent = saveToArchive(draft.value, "relay")
+          ? "Your finished story is saved below. Take turns reading it aloud!"
+          : "Your finished story is above. Copy it before leaving this page.";
+        playAgainButton.hidden = false;
+        copyStoryButton.hidden = false;
+        lockForGame(false);
+        return;
+      }
+
+      const remainingSeconds = Math.ceil(remaining / 1000);
+      if (remaining <= finalCountdownSeconds * 1000 && remainingSeconds !== lastCountdownSecond) {
+        lastCountdownSecond = remainingSeconds;
+        turnHint.textContent = `Final countdown: ${remainingSeconds}`;
+        playFinalCountdownSound(remainingSeconds);
+      }
+
+      let mysteryJustRevealed = false;
+      if (!mysteryRevealed && elapsed >= totalGameTime / 2) {
+        mysteryRevealed = true;
+        mysteryKind.textContent = currentMystery.kind;
+        mysteryValue.textContent = currentMystery.value;
+        mysteryCard.hidden = false;
+        mysteryJustRevealed = true;
+        playMysterySound();
+      }
+
+      const turnNumber = Math.floor(elapsed / turnLength);
+      const nextPlayer = turnNumber % 2 === 0 ? 1 : 2;
+      const turnRemaining = turnLength - (elapsed % turnLength);
+      if (nextPlayer !== activePlayer) {
+        activePlayer = nextPlayer;
+        turnLabel.textContent = `Player ${activePlayer}’s turn`;
+        if (!mysteryJustRevealed) playTurnSound();
+      }
+      if (turnNumber === 0) turnLabel.textContent = `Player ${activePlayer}’s turn`;
+      gameTimer.textContent = formatTime(remaining);
+      turnClock.textContent = `Turn time: ${Math.ceil(turnRemaining / 1000)} seconds`;
+    }
+
+    async function copyText(text) {
+      if (!text.trim()) {
+        liveStatus.textContent = "Write something before copying the story.";
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        liveStatus.textContent = "Story copied. Paste it into your document.";
+      } catch {
+        const temporaryField = document.createElement("textarea");
+        temporaryField.value = text;
+        temporaryField.setAttribute("readonly", "");
+        temporaryField.style.position = "fixed";
+        temporaryField.style.left = "-9999px";
+        document.body.append(temporaryField);
+        temporaryField.select();
+        const copied = document.execCommand("copy");
+        temporaryField.remove();
+        liveStatus.textContent = copied
+          ? "Story copied. Paste it into your document."
+          : "Clipboard access is unavailable here. Select the story text and copy it with your keyboard.";
+      }
+    }
+
+    function saveIndividualStory() {
+      if (!currentPrompt || !draft.value.trim()) {
+        liveStatus.textContent = "Write something before saving your story.";
+        return;
+      }
+      saveToArchive(draft.value, "individual");
+    }
+
+    function continueStory(story) {
+      window.clearInterval(gameInterval);
+      currentMode = "individual";
+      individualModeButton.setAttribute("aria-pressed", "true");
+      relayModeButton.setAttribute("aria-pressed", "false");
+      currentPrompt = { character: story.prompt, conflict: "" };
+      draft.value = story.text;
+      showWritingPanel();
+      writing.hidden = false;
+      draft.disabled = false;
+      draft.focus({ preventScroll: true });
+      writing.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      liveStatus.textContent = "Story opened in individual mode. Continue writing, then save a new copy.";
+    }
+
+    generateButton.addEventListener("click", drawThreePrompts);
+    individualModeButton.addEventListener("click", () => setMode("individual"));
+    relayModeButton.addEventListener("click", () => setMode("relay"));
+    startGameButton.addEventListener("click", startGame);
+    playAgainButton.addEventListener("click", startGame);
+    saveStoryButton.addEventListener("click", saveIndividualStory);
+    copyStoryButton.addEventListener("click", () => copyText(draft.value));
+    renderSavedStories();
+  </script>
+</body>
+</html>

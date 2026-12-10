@@ -30,3 +30,6 @@ body{
     background-color: #f4e7c6;
     border-left: 3px solid #9c7744;
 }
+ol>li::marker{
+    font-weight: bold;
+}

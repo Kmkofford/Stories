@@ -24,3 +24,9 @@ body{
     margin: 0 auto;
     text-align: center;
 }
+.book-details{
+    padding: 12px;
+    margin: 12px 0;
+    background-color: #f4e7c6;
+    border-left: 3px solid #9c7744;
+}
